@@ -2,6 +2,7 @@ import { Router } from "express";
 import bcrypt from "bcryptjs";
 import User from "../models/user.js";
 import jwt from "jsonwebtoken";
+import { authenticateToken } from "../middlewares/auth.middleware.js";
 
 const router = Router();
 
@@ -129,5 +130,35 @@ router.post("/login", async (req, res) => {
     });
   }
 }); 
+
+
+router.get("/me", authenticateToken, async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id)
+      .select("name email role");
+
+    if (!user) {
+      return res.status(404).json({
+        message: "Pengguna tidak ditemukan",
+      });
+    }
+
+    return res.status(200).json({
+      message: "Data pengguna berhasil diambil",
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+      },
+    });
+  } catch (error) {
+    console.error("Get profile error:", error.message);
+
+    return res.status(500).json({
+      message: "Gagal mengambil data pengguna",
+    });
+  }
+});
 
 export default router;
