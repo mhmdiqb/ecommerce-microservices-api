@@ -26,7 +26,8 @@ export const authenticateToken = (req, res, next) => {
     try {
         const decode = jwt.verify(
             token,
-            process.env.JWT_SECRET
+            process.env.JWT_SECRET,
+            { algorithms: ["HS256"] }
         );
 
         if (
