@@ -39,7 +39,8 @@ Backlog digunakan sebagai acuan pelaksanaan pengembangan secara bertahap.
 | DOC-008 | Merancang kontrak API | P0 | DONE |
 | DOC-009 | Menentukan standar pengembangan kode | P0 | DONE |
 | DOC-010 | Menyusun roadmap | P0 | DONE |
-| DOC-011 | Menyusun backlog | P0 | REVIEW |
+| DOC-011 | Menyusun backlog | P0 | DONE |
+
 
 ## 5. Auth Service
 
@@ -54,12 +55,30 @@ Backlog digunakan sebagai acuan pelaksanaan pengembangan secara bertahap.
 | AUTH-007 | Implementasi endpoint profil | P0 | DONE |
 | AUTH-008 | Implementasi RBAC | P0 | DONE |
 | AUTH-009 | Implementasi health check | P0 | DONE |
-| AUTH-010 | Evaluasi validasi input dan penanganan kesalahan | P0 | TODO |
-| AUTH-011 | Verifikasi konfigurasi environment | P0 | TODO |
-| AUTH-012 | Menyediakan .env.example | P0 | TODO |
-| AUTH-013 | Pengujian otomatis registrasi dan login | P1 | TODO |
-| AUTH-014 | Pengujian otomatis autentikasi dan RBAC | P1 | TODO |
-| AUTH-015 | Dokumentasi endpoint Auth Service | P1 | TODO |
+| AUTH-010 | Evaluasi validasi input dan penanganan kesalahan | P0 | DONE |
+| AUTH-011 | Verifikasi konfigurasi environment | P0 | DONE |
+| AUTH-012 | Menyediakan .env.example | P0 | DONE |
+| AUTH-013 | Pengujian otomatis registrasi dan login | P1 | DONE |
+| AUTH-014 | Pengujian otomatis autentikasi dan RBAC | P1 | DONE |
+| AUTH-015 | Dokumentasi endpoint Auth Service | P1 | DONE |
+| AUTH-016 | Pengujian unit konfigurasi environment | P1 | DONE |
+
+### 5.1 Ringkasan Penyelesaian
+
+Seluruh tugas fungsional Auth Service yang tercantum
+dalam backlog telah diselesaikan.
+
+Hasil pengujian otomatis:
+
+- Integration test: 46 dari 46 pengujian berhasil.
+- Unit test: 24 dari 24 pengujian berhasil.
+- Total pengujian: 70.
+- Pengujian gagal: 0.
+
+Dokumentasi kontrak API telah diselaraskan dengan implementasi.
+
+Peningkatan keamanan, pengujian tambahan, containerisasi,
+dan dokumentasi OpenAPI akan dilakukan pada tahap berikutnya.
 
 ## 6. Product Service
 
@@ -166,21 +185,45 @@ Backlog digunakan sebagai acuan pelaksanaan pengembangan secara bertahap.
 
 Autentikasi antarservice dan timeout harus diterapkan sejak endpoint internal mulai digunakan, bukan ditunda hingga seluruh service selesai.
 
+
 ## 11. Pengujian dan Kualitas
 
 | ID | Tugas | Prioritas | Status |
 |---|---|---|---|
-| QA-001 | Menentukan framework pengujian | P1 | TODO |
-| QA-002 | Menyediakan database khusus pengujian | P1 | TODO |
-| QA-003 | Menyelesaikan unit test | P1 | TODO |
-| QA-004 | Menyelesaikan integration test | P1 | TODO |
+| QA-001 | Menentukan framework pengujian | P1 | DONE |
+| QA-002 | Menyediakan database khusus pengujian | P1 | IN PROGRESS |
+| QA-003 | Menyelesaikan unit test | P1 | IN PROGRESS |
+| QA-004 | Menyelesaikan integration test | P1 | IN PROGRESS |
 | QA-005 | Pengujian alur bisnis utama | P0 | TODO |
-| QA-006 | Pengujian keamanan endpoint | P0 | TODO |
-| QA-007 | Pengujian validasi input | P0 | TODO |
+| QA-006 | Pengujian keamanan endpoint | P0 | IN PROGRESS |
+| QA-007 | Pengujian validasi input | P0 | IN PROGRESS |
 | QA-008 | Pemeriksaan keamanan dependensi | P1 | TODO |
-| QA-009 | Pemeriksaan konsistensi kontrak API | P1 | TODO |
+| QA-009 | Pemeriksaan konsistensi kontrak API | P1 | IN PROGRESS |
 
-Pengujian dilakukan sepanjang proses pengembangan, bukan hanya pada tahap akhir.
+Pengujian dilakukan sepanjang proses pengembangan,
+bukan hanya pada tahap akhir.
+
+### 11.1 Standar Pengujian
+
+- Vitest sebagai framework pengujian.
+- Supertest untuk pengujian HTTP API.
+- V8 sebagai penyedia laporan code coverage.
+- Database pengujian terpisah dari database pengembangan.
+
+### 11.2 Progres Pengujian per Service
+
+| Service | Integration Test | Unit Test | Status |
+|---|---:|---:|---|
+| Auth Service | 46 | 24 | LULUS |
+| Product Service | - | - | TODO |
+| Cart Service | - | - | TODO |
+| Order Service | - | - | TODO |
+| Payment Service | - | - | TODO |
+| API Gateway | - | - | TODO |
+
+Database auth_test_db telah tersedia dan digunakan
+untuk pengujian Auth Service.
+
 
 ## 12. DevOps dan Kesiapan Portofolio
 
@@ -219,21 +262,36 @@ Pengujian dilakukan sepanjang proses pengembangan, bukan hanya pada tahap akhir.
 
 Seluruh tugas pengembangan lanjutan berada di luar ruang lingkup MVP.
 
+
 ## 14. Urutan Pengerjaan Terdekat
 
-Setelah dokumentasi awal selesai, pengerjaan difokuskan pada:
+Tahap pengembangan Auth Service telah diselesaikan
+berdasarkan ruang lingkup tugas fungsional yang direncanakan.
 
-1. AUTH-010 — Evaluasi validasi input dan penanganan kesalahan.
-2. AUTH-011 — Verifikasi konfigurasi environment.
-3. AUTH-012 — Menyediakan .env.example.
-4. QA-001 — Menentukan framework pengujian.
-5. QA-002 — Menyediakan database khusus pengujian.
-6. AUTH-013 — Pengujian otomatis registrasi dan login.
-7. AUTH-014 — Pengujian otomatis autentikasi dan RBAC.
-8. AUTH-015 — Dokumentasi endpoint Auth Service.
-9. PROD-001 — Inisialisasi Product Service.
+Pengembangan berikutnya difokuskan pada Product Service.
 
-Tugas dikerjakan satu per satu sesuai kebutuhan dan ketergantungannya.
+1. PROD-001 — Inisialisasi Product Service.
+2. PROD-002 — Konfigurasi database product_db.
+3. PROD-003 — Membuat model kategori.
+4. PROD-005 — Membuat model produk.
+5. PROD-007 — Implementasi autentikasi dan RBAC.
+6. PROD-004 — Implementasi CRUD kategori.
+7. PROD-006 — Implementasi CRUD produk.
+8. PROD-008 — Implementasi pengelolaan persediaan.
+9. PROD-009 — Implementasi status aktif produk.
+10. PROD-010 — Implementasi pencarian produk.
+11. PROD-011 — Implementasi pagination dan filter.
+12. PROD-012 — Implementasi endpoint validasi produk.
+13. PROD-013 — Implementasi alokasi persediaan atomik.
+14. PROD-014 — Implementasi pengembalian persediaan idempoten.
+15. PROD-015 — Implementasi health check.
+16. PROD-016 — Pengujian Product Service.
+
+Pengujian dilakukan secara bertahap selama implementasi.
+
+Tugas dikerjakan satu per satu sesuai kebutuhan
+dan ketergantungannya.
+
 
 ## 15. Aturan Pengelolaan Backlog
 
