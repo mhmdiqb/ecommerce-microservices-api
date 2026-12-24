@@ -39,20 +39,29 @@ Hak akses dibagi menjadi empat kelompok:
 
 Endpoint yang mengakses data pribadi harus memvalidasi kepemilikan data selain memeriksa peran pengguna.
 
+
 ## 4. Auth Service
 
-**Base path:** `/api/auth`
+Status: Telah diimplementasikan.
+
+Base URL lokal: `http://localhost:3002`
+
+Base path: `/api/auth`
 
 | Metode | Endpoint | Akses | Keterangan |
 |---|---|---|---|
 | POST | /register | PUBLIC | Registrasi pengguna |
 | POST | /login | PUBLIC | Login pengguna |
-| GET | /me | Terautentikasi | Mengambil profil pengguna |
+| GET | /me | CUSTOMER/ADMIN | Mengambil profil pengguna |
 | GET | /admin | ADMIN | Pengujian akses administrator |
 
 ### 4.1 Registrasi
 
 **Endpoint:** `POST /api/auth/register`
+
+**Content-Type:** `application/json`
+
+**Autentikasi:** Tidak diperlukan.
 
 Contoh request:
 
@@ -64,17 +73,61 @@ Contoh request:
 }
 ```
 
-Kode status utama:
+Aturan validasi:
 
-- 201: Registrasi berhasil.
-- 400: Data tidak valid.
-- 409: Email telah digunakan.
+| Field | Tipe | Aturan |
+|---|---|---|
+| name | String | Wajib, tidak kosong, maksimal 100 karakter setelah trim |
+| email | String | Wajib, format email valid, maksimal 254 karakter |
+| password | String | Wajib, minimal 8 karakter dan maksimal 72 byte |
 
-Peran pengguna baru secara default adalah CUSTOMER.
+Aturan bisnis:
+
+- Email dinormalisasi menjadi huruf kecil.
+- Email harus unik.
+- Password disimpan menggunakan bcrypt dengan cost factor 12.
+- Pengguna baru mendapatkan role CUSTOMER.
+- Client tidak dapat menentukan role saat registrasi.
+- Password tidak disertakan dalam respons.
+
+Contoh respons berhasil (201):
+
+```json
+{
+  "message": "Registrasi berhasil",
+  "user": {
+    "id": "507f1f77bcf86cd799439011",
+    "name": "Pelanggan Baru",
+    "email": "customer@example.com",
+    "role": "CUSTOMER"
+  }
+}
+```
+
+Contoh respons gagal (409):
+
+```json
+{
+  "message": "Email sudah terdaftar"
+}
+```
+
+Kode status:
+
+| Kode | Keterangan |
+|---|---|
+| 201 | Registrasi berhasil |
+| 400 | Data registrasi tidak valid |
+| 409 | Email sudah terdaftar |
+| 500 | Kesalahan internal server |
 
 ### 4.2 Login
 
 **Endpoint:** `POST /api/auth/login`
+
+**Content-Type:** `application/json`
+
+**Autentikasi:** Tidak diperlukan.
 
 Contoh request:
 
@@ -85,21 +138,199 @@ Contoh request:
 }
 ```
 
-Respons berhasil memuat token JWT dan informasi pengguna yang aman.
+Aturan validasi:
 
-Kode status utama:
+- Email wajib berupa string dengan format valid.
+- Panjang email maksimal 254 karakter.
+- Password wajib berupa string yang tidak kosong.
+- Password maksimal 72 byte.
 
-- 200: Login berhasil.
-- 400: Data tidak valid.
-- 401: Kredensial tidak valid.
+Aturan bisnis:
+
+- Password diverifikasi menggunakan bcrypt.
+- JWT menggunakan algoritma HS256.
+- Subject JWT berisi ID pengguna.
+- Payload JWT memuat role pengguna.
+- Masa berlaku JWT mengikuti JWT_EXPIRES_IN.
+- Masa berlaku default adalah 1 jam.
+
+Contoh respons berhasil (200):
+
+```json
+{
+  "message": "Login berhasil",
+  "token": "ACCESS_TOKEN",
+  "user": {
+    "id": "507f1f77bcf86cd799439011",
+    "name": "Pelanggan Baru",
+    "email": "customer@example.com",
+    "role": "CUSTOMER"
+  }
+}
+```
+
+Contoh respons gagal (401):
+
+```json
+{
+  "message": "Email atau password salah"
+}
+```
+
+Kode status:
+
+| Kode | Keterangan |
+|---|---|
+| 200 | Login berhasil |
+| 400 | Input tidak valid |
+| 401 | Kredensial tidak valid |
+| 500 | Kesalahan internal server |
 
 ### 4.3 Profil Pengguna
 
 **Endpoint:** `GET /api/auth/me`
 
-Membutuhkan JWT yang valid.
+**Autentikasi:** Diperlukan.
 
-Informasi password tidak boleh disertakan dalam respons.
+**Akses:** CUSTOMER dan ADMIN.
+
+Request header:
+
+```http
+Authorization: Bearer <access_token>
+```
+
+Endpoint tidak membutuhkan request body.
+
+Identitas pengguna diperoleh dari subject JWT yang telah diverifikasi.
+
+Contoh respons berhasil (200):
+
+```json
+{
+  "message": "Data pengguna berhasil diambil",
+  "user": {
+    "id": "507f1f77bcf86cd799439011",
+    "name": "Pelanggan Baru",
+    "email": "customer@example.com",
+    "role": "CUSTOMER"
+  }
+}
+```
+
+Contoh respons gagal (401):
+
+```json
+{
+  "message": "Token autentikasi tidak ditemukan"
+}
+```
+
+Kode status:
+
+| Kode | Keterangan |
+|---|---|
+| 200 | Profil berhasil diambil |
+| 401 | Token tidak tersedia atau tidak valid |
+| 404 | Pengguna tidak ditemukan |
+| 500 | Kesalahan internal server |
+
+### 4.4 Akses Administrator
+
+**Endpoint:** `GET /api/auth/admin`
+
+**Autentikasi:** Diperlukan.
+
+**Akses:** ADMIN.
+
+Request header:
+
+```http
+Authorization: Bearer <access_token>
+```
+
+Endpoint digunakan untuk memverifikasi implementasi Role-Based Access Control (RBAC).
+
+Contoh respons berhasil (200):
+
+```json
+{
+  "message": "Admin access granted",
+  "user": {
+    "id": "507f1f77bcf86cd799439011",
+    "role": "ADMIN"
+  }
+}
+```
+
+Contoh respons gagal (403):
+
+```json
+{
+  "message": "Anda tidak memiliki izin untuk mengakses resource ini"
+}
+```
+
+Kode status:
+
+| Kode | Keterangan |
+|---|---|
+| 200 | Akses administrator diberikan |
+| 401 | Autentikasi tidak valid |
+| 403 | Pengguna tidak memiliki hak akses ADMIN |
+| 500 | Kesalahan internal server |
+
+### 4.5 Validasi Token JWT
+
+Middleware autentikasi melakukan pemeriksaan:
+
+- Format Authorization menggunakan Bearer Token.
+- Tanda tangan JWT valid.
+- Algoritma JWT sesuai dengan HS256.
+- Token belum kedaluwarsa.
+- Subject JWT merupakan ObjectId MongoDB yang valid.
+- Role JWT merupakan CUSTOMER atau ADMIN.
+
+Middleware otorisasi memeriksa kesesuaian role pengguna dengan hak akses endpoint.
+
+Perubahan role pengguna tidak otomatis memperbarui role pada token yang telah diterbitkan. Pengguna perlu memperoleh token baru.
+
+### 4.6 Penanganan Kesalahan
+
+Auth Service menggunakan middleware penanganan kesalahan terpusat.
+
+| Kode | Kondisi |
+|---|---|
+| 400 | Format JSON tidak valid |
+| 404 | Endpoint tidak ditemukan |
+| 413 | Ukuran request JSON melebihi 100 KB |
+| 500 | Kesalahan internal server |
+
+Contoh respons JSON tidak valid:
+
+```json
+{
+  "message": "Format JSON tidak valid"
+}
+```
+
+Informasi rahasia dan detail internal server tidak disertakan dalam respons kesalahan.
+
+### 4.7 Konfigurasi Environment
+
+| Variabel | Keterangan |
+|---|---|
+| PORT | Port HTTP antara 1 dan 65535 |
+| MONGODB_URI | URI koneksi MongoDB |
+| JWT_SECRET | Secret JWT minimal 32 karakter |
+| JWT_EXPIRES_IN | Durasi token, default 1h |
+
+Konfigurasi diperiksa sebelum koneksi database dan HTTP server dijalankan.
+
+Aplikasi berhenti dengan exit code 1 apabila konfigurasi tidak valid.
+
+Template konfigurasi tersedia pada file `.env.example`.
+
 
 ## 5. Product Service
 
@@ -280,31 +511,59 @@ Endpoint internal membutuhkan autentikasi antarservice.
 
 Operasi alokasi persediaan, pengembalian persediaan, pembuatan pembayaran, dan penerimaan hasil pembayaran harus mendukung idempotensi.
 
+
 ## 10. Health Check
 
-Setiap service menyediakan endpoint:
+Setiap service direncanakan menyediakan endpoint:
 
 ```http
 GET /health
 ```
 
-Contoh respons:
+### 10.1 Health Check Auth Service
+
+Status: Telah diimplementasikan.
+
+Autentikasi: Tidak diperlukan.
+
+Contoh respons ketika database terhubung (200):
 
 ```json
 {
-  "service": "product-service",
+  "service": "auth-service",
   "status": "healthy",
   "database": "connected"
 }
 ```
 
-Endpoint health check digunakan untuk mengetahui kondisi dasar service dan koneksi database.
+Contoh respons ketika database tidak terhubung (503):
+
+```json
+{
+  "service": "auth-service",
+  "status": "unhealthy",
+  "database": "disconnected"
+}
+```
+
+Endpoint digunakan untuk mengetahui kondisi dasar service dan koneksi database.
 
 Informasi sensitif tidak boleh disertakan.
+
+Health check pada service lainnya akan diimplementasikan secara bertahap.
+
 
 ## 11. Standar Respons API
 
 Format respons berikut merupakan target standardisasi untuk pengembangan service berikutnya.
+
+Auth Service saat ini menggunakan format respons aktual berupa
+message, user, dan token sesuai kebutuhan endpoint.
+
+Format success, data, error, dan meta di bawah merupakan
+target standardisasi untuk pengembangan service berikutnya,
+bukan format respons yang telah diterapkan pada Auth Service.
+
 
 ### Respons Berhasil
 
@@ -356,6 +615,7 @@ Format respons berikut merupakan target standardisasi untuk pengembangan service
 | 403 | Akses ditolak |
 | 404 | Data tidak ditemukan |
 | 409 | Konflik data atau status |
+| 413 | Ukuran request melebihi batas yang diizinkan |
 | 429 | Batas permintaan terlampaui |
 | 500 | Kesalahan internal |
 | 502 | Respons service tujuan tidak valid |
@@ -387,12 +647,92 @@ Pengujian API mencakup:
 - Kegagalan komunikasi antarservice.
 - Permintaan berulang pada operasi idempoten.
 
+### 14.1 Pengujian Auth Service
+
+Framework pengujian:
+
+- Vitest.
+- Supertest.
+- V8 Code Coverage.
+
+Database pengujian menggunakan auth_test_db yang terpisah
+dari database pengembangan.
+
+| Kelompok Pengujian | Jumlah Skenario | Hasil |
+|---|---:|---|
+| Health check | 1 | Lulus |
+| Registrasi | 14 | Lulus |
+| Login | 10 | Lulus |
+| Profil pengguna | 7 | Lulus |
+| Akses administrator | 4 | Lulus |
+| Validasi JWT payload | 7 | Lulus |
+| Penanganan kesalahan | 3 | Lulus |
+| Validasi environment | 24 | Lulus |
+| Total | 70 | Lulus |
+
+Perintah menjalankan pengujian:
+
+```bash
+npm test
+```
+
+Perintah menjalankan laporan code coverage:
+
+```bash
+npm run test:coverage
+```
+
+Hasil pengujian terakhir:
+
+- Test files: 2 lulus.
+- Total pengujian: 70.
+- Pengujian berhasil: 70.
+- Pengujian gagal: 0.
+- Durasi: 7,93 detik.
+
+Hasil tersebut merupakan hasil pengujian pada tahap
+finalisasi Auth Service, bukan jaminan seluruh kemungkinan
+kesalahan sistem telah tercakup.
+
+
+
 ## 15. Status Implementasi
 
-Endpoint registrasi, login, profil, pengujian akses administrator, dan health check pada Auth Service telah diimplementasikan.
+| Service | Status |
+|---|---|
+| Auth Service | Telah diimplementasikan |
+| Product Service | Direncanakan |
+| Cart Service | Direncanakan |
+| Order Service | Direncanakan |
+| Payment Service | Direncanakan |
+| API Gateway | Direncanakan |
+
+### 15.1 Auth Service
+
+Fitur yang telah diimplementasikan:
+
+- Registrasi pengguna.
+- Login pengguna.
+- Password hashing menggunakan bcrypt.
+- Autentikasi JWT.
+- Pengambilan profil pengguna.
+- Role-Based Access Control.
+- Validasi input.
+- Penanganan kesalahan terpusat.
+- Health check.
+- Validasi environment.
+- Template environment.
+- Integration testing.
+- Unit testing konfigurasi.
+
+Sebanyak 70 skenario pengujian otomatis telah berhasil.
+
+### 15.2 Pengembangan Berikutnya
 
 Endpoint service lainnya masih merupakan rancangan target MVP.
 
-Format respons standar, parameter query, endpoint internal, dan mekanisme autentikasi antarservice akan difinalisasi secara bertahap saat implementasi.
+Format respons standar, parameter query, endpoint internal,
+dan mekanisme autentikasi antarservice akan difinalisasi
+secara bertahap saat implementasi.
 
 Perubahan kontrak API harus diperbarui dalam dokumentasi ini.
