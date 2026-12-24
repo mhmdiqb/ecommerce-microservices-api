@@ -9,6 +9,7 @@ export default defineConfig({
       reporter: ["text", "html"],
       include: [
         "app.js",
+        "config/**/*.js",
         "controllers/**/*.js",
         "middlewares/**/*.js",
         "models/**/*.js",
