@@ -1,23 +1,9 @@
-import express from "express";
+
 import mongoose from "mongoose";
 import dotenv from "dotenv";
-import authRoutes from "./routes/auth.routes.js";
+import app from "./app.js";
 
 dotenv.config();
-
-const app = express();
-app.use(express.json());
-app.use("/api/auth", authRoutes);
-
-app.get("/health", (req, res) => {
-  res.json({
-    service: "auth-service",
-    status: "healthy",
-    database: mongoose.connection.readyState === 1
-      ? "connected"
-      : "disconnected",
-  });
-});
 
 async function start() {
   try {

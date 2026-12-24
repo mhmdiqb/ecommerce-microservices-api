@@ -12,6 +12,8 @@ export const register = async (req, res) => {
       typeof email !== "string" ||
       typeof password !== "string" ||
       !name.trim() ||
+      name.trim().length > 100 ||
+      email.trim().length > 254 ||
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ||
       password.length < 8 ||
       Buffer.byteLength(password, "utf8") > 72
@@ -39,6 +41,12 @@ export const register = async (req, res) => {
       },
     });
   } catch (error) {
+    if (error.name === "ValidationError") {
+      return res.status(400).json({
+        message: "Data pengguna tidak valid",
+      });
+    }
+
     if (error.code === 11000) {
       return res.status(409).json({
         message: "Email sudah terdaftar",
@@ -60,7 +68,8 @@ export const login = async (req, res) => {
     if (
       typeof email !== "string" ||
       typeof password !== "string" ||
-      !email.trim() ||
+      email.trim().length > 254 ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ||
       !password ||
       Buffer.byteLength(password, "utf8") > 72
     ) {
