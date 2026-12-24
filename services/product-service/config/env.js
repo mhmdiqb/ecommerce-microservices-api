@@ -19,6 +19,13 @@ export const validateEnv = (env = process.env) => {
     errors.push("MONGODB_URI tidak valid");
   }
 
+  if (
+    typeof env.JWT_SECRET !== "string" ||
+    env.JWT_SECRET.trim().length < 32
+  ) {
+    errors.push("JWT_SECRET minimal 32 karakter");
+  }
+
   if (errors.length > 0) {
     throw new Error(
       `Konfigurasi environment tidak valid:\n- ${errors.join("\n- ")}`
@@ -28,5 +35,6 @@ export const validateEnv = (env = process.env) => {
   return {
     port,
     mongodbUri: env.MONGODB_URI,
+    jwtSecret: env.JWT_SECRET,
   };
 };
